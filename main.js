@@ -6,6 +6,9 @@ const recipeList = document.querySelector("#recipe-list");
 const statusMessage = document.querySelector("#status-message");
 const findRecipesButton = document.querySelector("#find-recipes");
 const weeklyPlanner = document.querySelector("#weekly-planner");
+const currentUser = sessionStorage.getItem("mealManagerCurrentUser");
+const pantryKey = "mealManagerPantry_" + currentUser;
+const plannerKey = "mealManagerPlanner_" + currentUser;
 
 //daysOfWeek & mealTypes to create the planner's day and meal dropdowns
 const daysOfWeek = [
@@ -33,26 +36,47 @@ function readSavedArray(storageKey) {
 }
 
 //These arrays can change while the app is running, so they use "let"
-let pantry = readSavedArray("mealManagerPantry");
-let plannedMeals = readSavedArray("mealManagerPlanner");
+let pantry = readSavedArray(pantryKey);
+let plannedMeals = readSavedArray(plannerKey);
 let recipes = [];
 
 //Saves pantry array in this browser as JSON
 function savePantry() {
-  localStorage.setItem("mealManagerPantry", JSON.stringify(pantry));
+    localStorage.setItem(pantryKey, JSON.stringify(pantry));
 }
 
 //Displays all pantry ingredients on the page
 function renderPantry() {
-  //Clears the old list before drawing the updated one
-  pantryList.replaceChildren();
+    pantryList.replaceChildren();
 
-  pantry.forEach((ingredient) => {
-    const item = document.createElement("li");
-    item.className = "list-group-item";
-    item.textContent = ingredient;
-    pantryList.appendChild(item);
-  });
+    pantry.forEach((ingredient, index) => {
+
+        const item = document.createElement("li");
+        item.className = "list-group-item d-flex justify-content-between align-items-center";
+
+        const name = document.createElement("span");
+        name.textContent = ingredient;
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "btn btn-outline-danger btn-sm";
+        removeButton.textContent = "Remove";
+
+        removeButton.addEventListener("click", function () {
+            pantry.splice(index, 1);
+
+            savePantry();
+            renderPantry();
+
+            recipes = [];
+            renderRecipes();
+
+            statusMessage.textContent = "Ingredient removed.";
+        });
+
+        item.append(name, removeButton);
+        pantryList.appendChild(item);
+    });
 }
 
 //Calculates the percentage of recipe ingredients that are in the pantry
@@ -206,7 +230,7 @@ function renderRecipes() {
 
 //Saves the current weekly plan in this browser as JSON
 function savePlanner() {
-  localStorage.setItem("mealManagerPlanner", JSON.stringify(plannedMeals));
+    localStorage.setItem(plannerKey, JSON.stringify(plannedMeals));
 }
 
 //Adds a recipe to a day and meal slot
@@ -417,6 +441,17 @@ async function searchSpoonacular() {
     findRecipesButton.disabled = false;
   }
 }
+//Logout button 
+$(function () {
+
+    $("#logout-btn").on("click", function () {
+              console.log("Logout button clicked");
+
+        sessionStorage.removeItem("mealManagerCurrentUser");
+        window.location.replace("login.html");
+    });
+
+});
 
 //Draws the saved pantry and planner when the page first opens
 //Recipes will appear after a successful Spoonacular search
