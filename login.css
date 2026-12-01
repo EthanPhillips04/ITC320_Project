@@ -1,0 +1,10 @@
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+}
+
+.login-container {
+    max-width: 420px;
+}
