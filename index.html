@@ -12,12 +12,26 @@
   >
 
   <!-- This path goes up from pages/ and into css/. -->
-  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Script to make sure user logs in to reach the main page -->
+<script>
+    if (!sessionStorage.getItem("mealManagerCurrentUser")) {
+        window.location.replace("login.html");
+    }
+</script>
+
 </head>
 <body>
   <main class="container py-5">
     <h1>Meal Manager</h1>
     <p class="text-secondary">Find recipes that fit what you have at home.</p>
+
+    <div class="text-end mb-3">
+    <button type="button" id="logout-btn" class="btn btn-outline-danger">
+        Log out
+    </button>
+</div>
 
     <form id="pantry-form" class="mb-4">
       <label for="ingredient-input" class="form-label">
@@ -60,7 +74,8 @@
   </main>
 
   <!-- Load the API key first, then the JavaScript that uses it. -->
-  <script src="../js/config.js"></script>
-  <script src="../js/main.js"></script>
+  <script src="https://code.jquery.com/jquery-4.0.0.min.js"></script>
+  <script src="config.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
