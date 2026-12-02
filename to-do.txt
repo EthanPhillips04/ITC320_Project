@@ -1,0 +1,11 @@
+-remove/edit items from pantry
+-more compact pantry list, easier to see all, less scrolling
+	-maybe a “view all” option?
+-categorized pantry items (dairy, grains, meat, produce, etc)
+-able to see multiple recipes; not limited to 5
+-exclude certain ingredients from recipe search
+-able to select the recipe to view steps, ingredients, cooking time, etc
+-better color scheme & general appearance changes
+-add meal & ingredient prices
+    -added the ability to add your own prices to ingredients, maybe find a way to pull average prices from a DB??
+-whatever else is listed on BB proposal feedback
