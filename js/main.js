@@ -9,6 +9,7 @@ const weeklyPlanner = document.querySelector("#weekly-planner");
 const currentUser = sessionStorage.getItem("mealManagerCurrentUser");
 const pantryKey = "mealManagerPantry_" + currentUser;
 const plannerKey = "mealManagerPlanner_" + currentUser;
+const ingredientCostsKey = "mealManagerIngredientCosts_" + currentUser;
 
 //daysOfWeek & mealTypes to create the planner's day and meal dropdowns
 const daysOfWeek = [
@@ -39,10 +40,40 @@ function readSavedArray(storageKey) {
 let pantry = readSavedArray(pantryKey);
 let plannedMeals = readSavedArray(plannerKey);
 let recipes = [];
+let ingredientCosts = {};
+
+try {
+  ingredientCosts = JSON.parse(localStorage.getItem(ingredientCostsKey) || "{}");
+} catch (error) {
+  console.error("Could not read saved ingredient costs.", error);
+}
 
 //Saves pantry array in this browser as JSON
 function savePantry() {
     localStorage.setItem(pantryKey, JSON.stringify(pantry));
+}
+
+function saveIngredientCosts() {
+  localStorage.setItem(ingredientCostsKey, JSON.stringify(ingredientCosts));
+} 
+
+function getIngredientListCost(ingredients) {
+  const names = [...new Set(
+    (ingredients || []).map((name) => name.trim().toLowerCase())
+  )];
+if (names.length === 0) {
+  return null;
+}
+
+const costs = names.map((name) => ingredientCosts[name]);
+
+//returns null if any ingredient cost is missing, otherwise returns total cost
+if (costs.some((cost) => !Number.isFinite(cost))) {
+  return null;
+} return costs.reduce((total, cost) => total + cost, 0); }
+
+function formatCost(cost) {
+  return `$${cost.toFixed(2)}`;
 }
 
 //Displays all pantry ingredients on the page
@@ -168,6 +199,63 @@ function renderRecipes() {
       ? `Still need: ${missingIngredients.join(", ")}`
       : "You have everything for this recipe!";
 
+    //Lets user enter estimated cost of each ingredient used.
+    const costSection = document.createElement("div");
+    costSection.className = "mt-3";
+
+    const costHeading = document.createElement("h4");
+    costHeading.className = "h6";
+    costHeading.textContent = "Ingredient Costs";
+    costSection.appendChild(costHeading);
+
+    const recipeIngredients = [...new Set (
+      (recipe.ingredients || []).map((name) => name.trim().toLowerCase())
+    )];;
+
+    recipeIngredients.forEach((ingredientName) => {
+      const label = document.createElement("label");
+      label.className = "form-label small mb-1";
+      label.textContent = `${ingredientName} cost ($)`;
+
+      const costInput = document.createElement("input");
+      costInput.type = "number";
+      costInput.min = "0";
+      costInput.step = "0.01";
+      costInput.className = "form-control form-control-sm mb-2";
+      costInput.setAttribute("aria-label", `Enter cost for ${ingredientName}`);
+
+      if (Number.isFinite(ingredientCosts[ingredientName])) {
+        costInput.value = ingredientCosts[ingredientName].toFixed(2);
+      }
+
+      costInput.addEventListener("input", () => {
+        if (costInput.value === "") {
+          delete ingredientCosts[ingredientName];
+        } else {
+          ingredientCosts[ingredientName] = Number(costInput.value);
+        }
+
+        saveIngredientCosts();
+        updateRecipeCost();
+        renderPlanner();
+      });
+
+      costSection.append(label, costInput);
+    });
+
+    const recipeCostText = document.createElement("p");
+    recipeCostText.className = "fw-bold mb-0";
+    costSection.appendChild(recipeCostText);
+
+    function updateRecipeCost() {
+      const cost = getIngredientListCost(recipeIngredients);
+      recipeCostText.textContent = cost === null
+      ? "Estimated recipe cost: add a cost for every ingredient"
+      : `Estimated recipe cost: ${formatCost(cost)}`;
+    }
+
+    updateRecipeCost();
+
     //Creates the planner's day and meal dropdowns
     const plannerControls = document.createElement("div");
     plannerControls.className = "mt-3";
@@ -219,6 +307,7 @@ function renderRecipes() {
       title,
       details,
       missingIngredientsMessage,
+      costSection,
       plannerControls
     );
 
@@ -240,7 +329,10 @@ function addRecipeToPlanner(recipe, day, meal) {
     day,
     meal,
     recipeId: recipe.id,
-    recipeName: recipe.name
+    recipeName: recipe.name,
+    ingredients: [...new Set(
+      (recipe.ingredients || []).map((name) => name.trim().toLowerCase())
+    )]
   };
 
   const existingIndex = plannedMeals.findIndex(
@@ -259,6 +351,10 @@ function addRecipeToPlanner(recipe, day, meal) {
 
 //Displays all seven days and their breakfast, lunch, and dinner slots
 function renderPlanner() {
+  const weeklyCostTotal = document.querySelector("#weekly-cost-total");
+  let totalCost = 0;
+  let hasMissingCost = false;
+
   weeklyPlanner.replaceChildren();
 
   daysOfWeek.forEach((day) => {
@@ -299,6 +395,19 @@ function renderPlanner() {
           plannedItem.RecipeName ||
           "Planned recipe";
 
+        const mealCost = getIngredientListCost(plannedItem.ingredients);
+
+        const costText = document.createElement("p");
+        costText.className = "small mb-1";
+
+        if(mealCost === null) {
+          costText.textContent = "Meal cost: add costs for all ingredients";
+          hasMissingCost = true;
+        } else {
+          costText.textContent = `Meal cost: ${formatCost(mealCost)}`;
+          totalCost += mealCost;
+        }
+
         const removeButton = document.createElement("button");
         removeButton.type = "button";
         removeButton.className = "btn btn-sm btn-outline-danger";
@@ -313,7 +422,7 @@ function renderPlanner() {
           renderPlanner();
         });
 
-        slot.append(recipeName, removeButton);
+        slot.append(recipeName, costText,removeButton);
       } else {
         const emptySlotMessage = document.createElement("p");
         emptySlotMessage.className = "text-secondary small mb-0";
@@ -328,6 +437,15 @@ function renderPlanner() {
     column.appendChild(dayCard);
     weeklyPlanner.appendChild(column);
   });
+  if (plannedMeals.length === 0) {
+  weeklyCostTotal.textContent = "Total meal cost: $0.00";
+} else if (hasMissingCost) {
+  weeklyCostTotal.textContent =
+    `Priced meals total: ${formatCost(totalCost)} — add missing ingredient costs for the full total.`;
+} else {
+  weeklyCostTotal.textContent =
+    `Total meal cost: ${formatCost(totalCost)}`;
+}
 }
 
 //When the pantry form is submitted, add the typed ingredient
