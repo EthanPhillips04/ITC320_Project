@@ -441,16 +441,26 @@ async function searchSpoonacular() {
     findRecipesButton.disabled = false;
   }
 }
-//Logout button 
+
 $(function () {
-
+    // Logout function
     $("#logout-btn").on("click", function () {
-              console.log("Logout button clicked");
-
         sessionStorage.removeItem("mealManagerCurrentUser");
         window.location.replace("login.html");
     });
+    // Navigation function
+    $(".nav-link").on("click", function () {
 
+        const section = $(this).data("section");
+
+        $(".app-section").addClass("d-none");
+
+        $("#" + section).removeClass("d-none");
+
+        $(".nav-link").removeClass("active");
+
+        $(this).addClass("active");
+    });
 });
 
 //Draws the saved pantry and planner when the page first opens
