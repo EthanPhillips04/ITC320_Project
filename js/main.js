@@ -214,12 +214,26 @@ function renderRecipes() {
 
     plannerControls.append(daySelect, mealSelect, planButton);
 
+    // Add missing ingredients to shopping list - EP
+    const shoppingButton = document.createElement("button");
+
+    shoppingButton.type = "button";
+    shoppingButton.className = "btn btn-outline-success btn-sm w-100 mt-3";
+    shoppingButton.textContent = "Add missing ingredients to shopping list";
+
+    shoppingButton.disabled = missingIngredients.length === 0;
+
+    shoppingButton.addEventListener("click", function () {
+    addToShoppingList(missingIngredients);
+});
+
     //Puts all recipe information and controls into the card
     content.append(
       title,
       details,
       missingIngredientsMessage,
-      plannerControls
+      plannerControls,
+      shoppingButton
     );
 
     card.append(image, content);
@@ -441,13 +455,14 @@ async function searchSpoonacular() {
     findRecipesButton.disabled = false;
   }
 }
-
 $(function () {
+
     // Logout function
     $("#logout-btn").on("click", function () {
         sessionStorage.removeItem("mealManagerCurrentUser");
         window.location.replace("login.html");
     });
+
     // Navigation function
     $(".nav-link").on("click", function () {
 
@@ -460,7 +475,9 @@ $(function () {
         $(".nav-link").removeClass("active");
 
         $(this).addClass("active");
+
     });
+
 });
 
 //Draws the saved pantry and planner when the page first opens
