@@ -1,10 +1,14 @@
+
 body {
+  font-family:'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
   background: #f6f8f5;
   color: #24332a;
+  font-size: 1rem;
 }
 
 h1 {
   color: #236443;
+  font-size: 2.75rem;
 }
 
 .recipe-card {
@@ -13,10 +17,119 @@ h1 {
   box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
 }
 
+/*Stack recipe controls with room between them*/
 .recipe-heading {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.75rem;
   margin-bottom: 1rem;
+}
+
+/*Keep the shared warm-neutral colors in one place*/
+:root {
+  --warm-cream: #fdf8ef;
+  --warm-surface: #fff9f2;
+  --warm-cocoa: #865c5c;
+  --warm-terracotta: #25917f;
+  --warm-sage: #8facaa;
+  --warm-border: #91632e;
+}
+
+/*Apply the warm palette to the main page*/
+body {
+  background: var(--warm-cream);
+  color: var(--warm-cocoa);
+}
+
+/*Use the darker cocoa color for headings*/
+h1 {
+  color: var(--warm-cocoa);
+}
+
+/*Show the banner image across the top of the app*/
+.app-hero {
+  min-height: 260px;
+  background:
+    linear-gradient(rgb(55 43 33 / 25%), rgb(55 43 33 / 10%)),
+    url("https://img.magnific.com/premium-vector/kitchen-doodles-pattern-kitchenware-elements-vector-background-cute-doodle-illustrations-cooking-utensils_502651-1103.jpg?w=2000")
+    center 25%;
+}
+
+
+
+/*Style the short description beneath the banner title*/
+.app-hero__content > p:last-child {
+  margin-bottom: 0;
+  color: #5d5045;
+}
+
+
+
+/*Use warm surfaces and borders for cards and list rows*/
+.card,
+.list-group-item {
+  border-color: var(--warm-border);
+  background-color: var(--warm-surface);
+}
+
+/*Set the inactive tab text color*/
+.nav-pills .nav-link {
+  color: var(--warm-cocoa);
+}
+
+/*Highlight the selected navigation tab*/
+.nav-pills .nav-link.active {
+  background-color: var(--warm-terracotta);
+}
+
+/*Recolor filled success buttons to sage green*/
+.btn-success {
+  --bs-btn-bg: var(--warm-sage);
+  --bs-btn-border-color: var(--warm-sage);
+  --bs-btn-hover-bg: #626c56;
+  --bs-btn-hover-border-color: #626c56;
+}
+
+/*Recolor outlined success buttons to sage green*/
+.btn-outline-success {
+  --bs-btn-color: var(--warm-sage);
+  --bs-btn-border-color: var(--warm-sage);
+  --bs-btn-hover-bg: var(--warm-sage);
+  --bs-btn-hover-border-color: var(--warm-sage);
+}
+
+/*Arrange pantry ingredients in as many columns as will fit*/
+#pantry-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.5rem;
+}
+
+/*Keep each pantry ingredient readable as a compact tile*/
+#pantry-list .list-group-item {
+  border: 1px solid var(--warm-border);
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.75rem;
+}
+
+/*Place the page title and logout action on one row*/
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+/*Tighten the space between title and description*/
+.page-heading h1 {
+  margin-bottom: 0.25rem;
+}
+
+/*Keep the title and logout button aligned on narrow screens*/
+@media (max-width: 480px) {
+  .page-heading {
+    align-items: flex-start;
+  }
 }

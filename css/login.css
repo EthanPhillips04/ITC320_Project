@@ -1,10 +1,12 @@
 
+/*Center account page content vertically and horizontally*/
 body {
     min-height: 100vh;
     display: flex;
     align-items: center;
 }
 
+/*Keep the login card from becoming too wide*/
 .login-container {
     max-width: 420px;
 }

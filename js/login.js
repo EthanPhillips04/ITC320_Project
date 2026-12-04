@@ -1,10 +1,12 @@
 
 $(function () {
 
+    //Load the registered email addresses saved in this browser
     let users = JSON.parse(
         localStorage.getItem("mealManagerUsers") || "[]"
     );
 
+    //Check the submitted email and start a session for a registered user
     $("#login-form").on("submit", function (event) {
 
         event.preventDefault();
