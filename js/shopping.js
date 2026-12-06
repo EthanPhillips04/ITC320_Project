@@ -90,35 +90,56 @@ function renderShoppingList() {
 
 //Search Spoonacular for a product and use its package price when available
 async function fetchPackageEstimate(ingredientName) {
-    const params = new URLSearchParams({
-        query: ingredientName,
-        number: "5",
-        addProductInformation: "true",
-        apiKey: window.SPOONACULAR_API_KEY
-    });
+  const name = ingredientName.trim().toLowerCase();
+  const cacheKey = `mealManagerPackagePriceCache_${currentUser}`;
 
-    const response = await fetch(`https://api.spoonacular.com/food/products/search?${params}`);
+  let cache = {};
+  try {
+    cache = JSON.parse(localStorage.getItem(cacheKey) || "{}");
+  } catch {
+    cache = {};
+  }
 
-    if (!response.ok) {
-        throw new Error(`Product price lookup failed: ${response.status}`);
-    }
+  if (cache[name]) {
+    return cache[name];
+  }
 
-    const data = await response.json();
-    const product = (data.products || []).find((candidate) => {
-        const price = Number(candidate.price);
-        return Number.isFinite(price) && price > 0;
-    });
+  const params = new URLSearchParams({
+    query: name,
+    // One result is enough because the app uses only the first priced product.
+    number: "1",
+    addProductInformation: "true",
+    apiKey: window.SPOONACULAR_API_KEY
+  });
 
-    if (!product) {
-        return null;
-    }
+  const response = await fetch(
+    `https://api.spoonacular.com/food/products/search?${params}`
+  );
 
-    const priceInCents = Number(product.price);
+  if (!response.ok) {
+    throw new Error(`Product price lookup failed: ${response.status}`);
+  }
 
-    return {
-        name: product.title,
-        cost: priceInCents / 100
-    };
+  const data = await response.json();
+  const product = (data.products || []).find(
+    (candidate) => Number.isFinite(Number(candidate.price)) &&
+      Number(candidate.price) > 0
+  );
+
+  if (!product) {
+    return null;
+  }
+
+  // Product prices from this API are represented in cents.
+  const estimate = {
+    name: product.title,
+    cost: Number(product.price) / 100
+  };
+
+  cache[name] = estimate;
+  localStorage.setItem(cacheKey, JSON.stringify(cache));
+
+  return estimate;
 }
 
 
@@ -134,7 +155,7 @@ async function addToShoppingList(ingredients) {
       continue;
     }
 
-    
+
 
     const existingItem = shoppingItems.find(
         (item) => item.name.toLowerCase() === name
@@ -202,13 +223,13 @@ $(function () {
     //Remove every saved shopping item
     $("#clear-shopping").on("click", function () {
 
-        
+
             shoppingItems = [];
 
             saveShoppingList();
             renderShoppingList();
             showStatus("Shopping list cleared.");
-        
+
     });
 
     //Show the saved list when the page opens

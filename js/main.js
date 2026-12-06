@@ -3,7 +3,6 @@ const form = document.querySelector("#pantry-form");
 const ingredientInput = document.querySelector("#ingredient-input");
 const pantryList = document.querySelector("#pantry-list");
 const recipeList = document.querySelector("#recipe-list");
-const statusMessage = document.querySelector("#status-message");
 const findRecipesButton = document.querySelector("#find-recipes");
 const weeklyPlanner = document.querySelector("#weekly-planner");
 
@@ -26,7 +25,7 @@ const daysOfWeek = [
 
 const mealTypes = ["Breakfast", "Lunch", "Dinner"];
 
-//Load saved data first and keep current app data in memory
+//Load each signed-in user's saved data before feature scripts use it.
 let pantry = readSavedArray(pantryKey);
 let plannedMeals = readSavedArray(plannerKey);
 let recipes = [];
@@ -58,21 +57,33 @@ function readSavedObject(storageKey) {
 
 //Track the message timer so new messages replace old ones
 let statusTimer;
+let currentStatusElement = null;
 
-//Show a message and clear it after the selected number of milliseconds
 function showStatus(message, duration = 5000) {
   clearTimeout(statusTimer);
-  statusMessage.textContent = message;
+
+  const activeSection = document.querySelector(
+    ".app-section:not(.d-none)"
+  );
+  currentStatusElement = activeSection?.querySelector(".section-status");
+
+  if (!currentStatusElement) {
+    return;
+  }
+
+  currentStatusElement.textContent = message;
 
   if (duration > 0) {
-    statusTimer = setTimeout(() => {
-      statusMessage.textContent = "";
-    }, duration);
+    statusTimer = setTimeout(clearStatus, duration);
   }
 }
 
-//Clear a message immediately when it is no longer relevant
 function clearStatus() {
   clearTimeout(statusTimer);
-  statusMessage.textContent = "";
+
+  document.querySelectorAll(".section-status").forEach((element) => {
+    element.textContent = "";
+  });
+
+  currentStatusElement = null;
 }

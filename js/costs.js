@@ -22,47 +22,39 @@ function formatCost(cost) {
   return `$${cost.toFixed(2)}`;
 }
 
-//Create the recipe card area that displays available price details
 function createRecipeCostSection(recipe) {
   const section = document.createElement("div");
   section.className = "mt-3";
 
   const heading = document.createElement("h4");
   heading.className = "h6";
-  heading.textContent = "Estimated ingredient costs";
+  heading.textContent = "Estimated package costs";
   section.appendChild(heading);
 
-  if (!recipe.priceEstimate) {
+  const estimate = recipe.packageEstimate;
+  if (!estimate) {
     const message = document.createElement("p");
     message.className = "small text-secondary";
-    message.textContent = "Price estimate unavailable.";
+    message.textContent = "Package estimate unavailable.";
     section.appendChild(message);
     return section;
   }
 
-  const ingredients = recipe.priceEstimate.ingredients;
-
-  ingredients.forEach((ingredient) => {
-    const item = document.createElement("p");
-    item.className = "small mb-1";
-
-    const amount = ingredient.amount?.us;
-    const quantity = amount
-      ? `${amount.value} ${amount.unit} `
-      : "";
-
-    item.textContent =
-      `${quantity}${ingredient.name}: ${formatCost(ingredient.price / 100)}`;
-
-    section.appendChild(item);
+  estimate.items.forEach((item) => {
+    const row = document.createElement("p");
+    row.className = "small mb-1";
+    row.textContent = Number.isFinite(item.cost)
+      ? `${item.productTitle}: ${formatCost(item.cost)}`
+      : `${item.name}: package price unavailable`;
+    section.appendChild(row);
   });
 
   const total = document.createElement("p");
   total.className = "fw-bold mt-2 mb-0";
-  total.textContent =
-    `Recipe total: ${formatCost(recipe.priceEstimate.total)} ` +
-    `(${formatCost(recipe.priceEstimate.perServing)} per serving)`;
-
+  total.textContent = estimate.complete
+    ? `Estimated cost to buy packages: ${formatCost(estimate.total)}`
+    : "Package total incomplete; one or more prices are unavailable.";
   section.appendChild(total);
+
   return section;
 }

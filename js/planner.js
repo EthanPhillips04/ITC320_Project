@@ -13,7 +13,8 @@ function addRecipeToPlanner(recipe, day, meal) {
     ingredients: [...new Set(
       (recipe.ingredients || []).map((name) => name.trim().toLowerCase())
     )],
-    estimatedCost: recipe.priceEstimate?.total ?? null
+    estimatedCost: recipe.packageEstimate?.total ?? null,
+    costBasis: "package"
   };
 
   const existingIndex = plannedMeals.findIndex(
@@ -71,18 +72,19 @@ function renderPlanner() {
         recipeName.textContent =
           plannedItem.recipeName || plannedItem.RecipeName || "Planned recipe";
 
-        const mealCost = Number.isFinite(plannedItem.estimatedCost)
-          ? plannedItem.estimatedCost
-          : null;
+        const mealCost = plannedItem.costBasis === "package" &&
+          Number.isFinite(plannedItem.estimatedCost)
+            ? plannedItem.estimatedCost
+            : null;
 
         const costText = document.createElement("p");
         costText.className = "small mb-1";
 
         if (mealCost === null) {
-          costText.textContent = "Meal cost: add costs for all ingredients";
+          costText.textContent = "Package estimate unavailable for this recipe.";
           hasMissingCost = true;
         } else {
-          costText.textContent = `Meal cost: ${formatCost(mealCost)}`;
+          costText.textContent = `Estimated package cost: ${formatCost(mealCost)}`;
           totalCost += mealCost;
         }
 
@@ -115,11 +117,11 @@ function renderPlanner() {
   });
 
   if (plannedMeals.length === 0) {
-    weeklyCostTotal.textContent = "Total meal cost: $0.00";
+    weeklyCostTotal.textContent = "Total package cost: $0.00";
   } else if (hasMissingCost) {
     weeklyCostTotal.textContent =
-      `Priced meals total: ${formatCost(totalCost)} - add missing ingredient costs for the full total.`;
+      `Priced package subtotal: ${formatCost(totalCost)}; one or more estimates are unavailable.`;
   } else {
-    weeklyCostTotal.textContent = `Total meal cost: ${formatCost(totalCost)}`;
+    weeklyCostTotal.textContent = `Total package cost: ${formatCost(totalCost)}`;
   }
 }

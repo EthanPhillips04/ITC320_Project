@@ -133,28 +133,6 @@ function renderRecipes() {
 
 findRecipesButton.addEventListener("click", searchSpoonacular);
 
-//Ask Spoonacular for the estimated cost details for one recipe
-async function fetchRecipePrice(recipeId) {
-  const params = new URLSearchParams({
-    apiKey: window.SPOONACULAR_API_KEY
-  });
-
-  const response = await fetch(
-    `https://api.spoonacular.com/recipes/${recipeId}/priceBreakdownWidget.json?${params}`
-  );
-
-  if (!response.ok) {
-    throw new Error(`Price lookup failed: ${response.status}`);
-  }
-
-  const data = await response.json();
-
-  return {
-    total: data.totalCost / 100,
-    perServing: data.totalCostPerServing / 100,
-    ingredients: data.ingredients || []
-  };
-}
 
 //Find recipes that use the saved pantry ingredients and estimate their costs
 async function searchSpoonacular() {
@@ -208,21 +186,47 @@ async function searchSpoonacular() {
           : 0
       };
     });
-    //Look up each recipe price after converting the search results
-        for (let index = 0; index < recipes.length; index++) {
-        const recipe = recipes[index];
+    renderRecipes();
 
-        showStatus(`Estimating costs (${index + 1} of ${recipes.length})…`, 0);
+    for (let index = 0; index < recipes.length; index++) {
+      const recipe = recipes[index];
+      showStatus(`Estimating package costs (${index + 1} of ${recipes.length})…`, 0);
 
-        await new Promise((resolve) => setTimeout(resolve, 1100));
+      //Remove duplicate ingredient names so each package is counted once
+      const names = [...new Set(
+        (recipe.ingredients || []).map((name) => name.trim().toLowerCase())
+      )];
 
+      const items = [];
+
+      for (const name of names) {
         try {
-          recipe.priceEstimate = await fetchRecipePrice(recipe.id);
+          const estimate = await fetchPackageEstimate(name);
+          items.push({
+            name,
+            productTitle: estimate?.name || "",
+            cost: estimate?.cost ?? null
+          });
         } catch (error) {
-          console.error(`Could not estimate the cost of ${recipe.name}:`, error);
-          recipe.priceEstimate = null;
+          console.error(`Could not estimate a package price for ${name}:`, error);
+          items.push({ name, productTitle: "", cost: null });
         }
+
+        //Space requests to reduce bursts against the API rate limit
+        await new Promise((resolve) => setTimeout(resolve, 1100));
       }
+
+      const pricedItems = items.filter((item) => Number.isFinite(item.cost));
+      const complete = pricedItems.length === items.length;
+
+      recipe.packageEstimate = {
+        items,
+        complete,
+        total: complete
+          ? pricedItems.reduce((sum, item) => sum + item.cost, 0)
+          : null
+      };
+    }
     renderRecipes();
 
     showStatus(recipes.length
@@ -235,3 +239,75 @@ async function searchSpoonacular() {
     findRecipesButton.disabled = false;
   }
 }
+
+const allRecipeList = document.querySelector("#all-recipe-list");
+
+document.querySelector("#all-recipe-search").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const query = document.querySelector("#all-recipe-query").value.trim();
+  if (!query) return;
+
+  if (!window.SPOONACULAR_API_KEY) {
+    showStatus("Add your Spoonacular key to js/config.js first.");
+    return;
+  }
+
+  allRecipeList.replaceChildren();
+  showStatus("Searching recipes…", 0);
+
+  const params = new URLSearchParams({
+    query,
+    number: "12",
+    apiKey: window.SPOONACULAR_API_KEY
+  });
+
+  try {
+    const response = await fetch(
+      `https://api.spoonacular.com/recipes/complexSearch?${params}`
+    );
+
+    if (!response.ok) {
+      throw new Error(`Spoonacular returned error ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (!data.results?.length) {
+      showStatus("No recipes found. Try another search.");
+      return;
+    }
+
+    data.results.forEach((recipe) => {
+      const column = document.createElement("div");
+      column.className = "col-md-6 col-xl-4";
+
+      const card = document.createElement("article");
+      card.className = "card h-100";
+
+      const image = document.createElement("img");
+      image.className = "card-img-top";
+      image.src = recipe.image;
+      image.alt = recipe.title;
+      image.style.height = "180px";
+      image.style.objectFit = "cover";
+
+      const body = document.createElement("div");
+      body.className = "card-body";
+
+      const title = document.createElement("h3");
+      title.className = "card-title h5";
+      title.textContent = recipe.title;
+
+      body.appendChild(title);
+      card.append(image, body);
+      column.appendChild(card);
+      allRecipeList.appendChild(column);
+    });
+
+    showStatus(`Showing ${data.results.length} recipes.`);
+  } catch (error) {
+    console.error(error);
+    showStatus(`Could not load recipes: ${error.message}`);
+  }
+});
